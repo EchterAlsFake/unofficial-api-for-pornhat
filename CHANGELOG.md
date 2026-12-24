@@ -1,3 +1,9 @@
+# 0.3.0 — 2026-12-24
+
+- Read duration, views, channel details, thumbnail and preview URL from listing cards.
+- Check up to three player sources concurrently with HEAD requests while preserving player order.
+- Requires `eaf-base-api>=5.1.0`.
+
 # 0.2.0
 
 Release 0.2.0

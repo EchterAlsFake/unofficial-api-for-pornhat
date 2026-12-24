@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from base_api import paginated_stream, PageInfo, validate_pagination
 from base_api.modules.pagination import linked_page, http_status_is
+from base_api.modules.provider import probe_renditions
 
 import argparse
 import asyncio
@@ -182,8 +183,13 @@ class Video(BaseMedia):
     async def _load_media(self) -> dict:
         await self.load_fields("player_sources")
         sources, seen, master = [], set(), None
-        for source in self.player_sources or []:
-            response = await self.core.request(source["url"], method="HEAD")
+
+        async def head(source):
+            return await self.core.request(source["url"], method="HEAD")
+
+        players = self.player_sources or []
+        responses = await probe_renditions(players, head)
+        for source, response in zip(players, responses, strict=True):
             resolved = response.url
             content_type = response.headers.get("Content-Type", "").lower()
             if (

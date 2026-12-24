@@ -6,7 +6,7 @@ import json
 import re
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
-from base_api import NotFound, VideoUnavailable
+from base_api import NotFound, VideoUnavailable, parse_count, parse_duration
 from selectolax.lexbor import LexborHTMLParser
 
 BASE_URL = "https://www.pornhat.com"
@@ -105,7 +105,22 @@ def extract_videos(content: str, *, base_url: str, region: str = VIDEO_REGION):
         url = normalize_url(urljoin(base_url, link.attributes["href"]), kind="video")
         thumb = attr(link, "img", "data-original") or attr(link, "img", "src")
         match = re.search(r"/videos_screenshots/\d+/(\d+)/", thumb or "")
-        yield {"url": url, "video_id": match[1] if match else None}
+        length = text(card, ".fa-clock-o + span")
+        channel = card.css_first('.content_items a[href^="/sites/"]')
+        preview = link.attributes.get("data-preview-custom")
+        item = {
+            "url": url,
+            "video_id": match[1] if match else None,
+            "title": link.attributes.get("title") or attr(link, "img", "alt"),
+            "thumbnail_url": urljoin(base_url, thumb) if thumb else None,
+            "preview_video_url": urljoin(base_url, preview) if preview else None,
+            "length": length,
+            "duration": parse_duration(length),
+            "views": parse_count(text(card, ".fa-eye + span")),
+            "author_name": channel.text(strip=True) if channel else None,
+            "author_link": urljoin(base_url, channel.attributes["href"]) if channel else None,
+        }
+        yield {key: value for key, value in item.items() if value is not None}
 
 
 def extract_profiles(content: str, *, base_url: str, kind: str):
